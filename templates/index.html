@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Expense Tracker</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body class="bg-gray-100">
+
+<div class="max-w-6xl mx-auto mt-10 bg-white p-6 rounded shadow">
+
+    <!-- HEADER -->
+    <div class="flex justify-between items-center mb-6">
+
+        <h1 class="text-4xl font-bold">
+            Welcome {{ username }}
+        </h1>
+
+        <div class="flex gap-3">
+
+            <a href="/export_csv"
+               class="bg-green-500 text-white px-4 py-2 rounded">
+
+                Export CSV
+
+            </a>
+
+            <a href="/logout"
+               class="bg-red-500 text-white px-4 py-2 rounded">
+
+                Logout
+
+            </a>
+
+        </div>
+
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+
+        <div class="bg-blue-500 text-white p-5 rounded">
+
+            <h2 class="text-xl font-bold">
+                Total Expenses
+            </h2>
+
+            <p class="text-3xl mt-2">
+                ₹{{ total_expense }}
+            </p>
+
+        </div>
+
+        <div class="bg-green-500 text-white p-5 rounded">
+
+            <h2 class="text-xl font-bold">
+                Monthly Budget
+            </h2>
+
+            <p class="text-3xl mt-2">
+                ₹5000
+            </p>
+
+        </div>
+
+        <div class="bg-red-500 text-white p-5 rounded">
+
+            <h2 class="text-xl font-bold">
+                Budget Used
+            </h2>
+
+            <p class="text-3xl mt-2">
+                {{ "%.2f"|format(budget_used) }}%
+            </p>
+
+        </div>
+
+    </div>
+
+    <!-- AI SUGGESTION -->
+    <div class="bg-purple-100 p-4 rounded mb-6">
+
+        <h2 class="text-2xl font-bold mb-2">
+            AI Suggestion
+        </h2>
+
+        <p>
+            {{ ai_tip }}
+        </p>
+
+    </div>
+
+    <!-- FORM -->
+    <form action="/add_expense"
+          method="POST"
+          class="flex gap-4 mb-6">
+
+        <input
+            type="text"
+            name="category"
+            placeholder="Category"
+            required
+            class="border p-2 rounded w-full"
+        >
+
+        <input
+            type="number"
+            step="0.01"
+            name="amount"
+            placeholder="Amount"
+            required
+            class="border p-2 rounded w-full"
+        >
+
+        <button
+            type="submit"
+            class="bg-blue-500 text-white px-4 py-2 rounded"
+        >
+            Add
+        </button>
+
+    </form>
+
+    <!-- TABLE -->
+    <table class="w-full border border-gray-300">
+
+        <thead>
+
+            <tr class="bg-gray-200">
+
+                <th class="p-3 border">
+                    Category
+                </th>
+
+                <th class="p-3 border">
+                    Amount
+                </th>
+
+                <th class="p-3 border">
+                    Date
+                </th>
+
+                <th class="p-3 border">
+                    Action
+                </th>
+
+            </tr>
+
+        </thead>
+
+        <tbody>
+
+            {% for expense in expenses %}
+
+            <tr>
+
+                <td class="p-3 border">
+
+                    {{ category_icons.get(
+                        expense.category.strip().lower(),
+                        "💅"
+                    ) }}
+
+                    {{ expense.category }}
+
+                </td>
+
+                <td class="p-3 border">
+                    ₹{{ expense.amount }}
+                </td>
+
+                <td class="p-3 border">
+                    {{ expense.date.strftime('%d-%m-%Y') }}
+                </td>
+
+                <td class="p-3 border">
+
+                    <a href="/delete_expense/{{ expense.id }}"
+                       class="bg-red-500 text-white px-3 py-1 rounded">
+
+                        Delete
+
+                    </a>
+
+                </td>
+
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    <!-- CHARTS -->
+    <div class="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        <div>
+
+            <h2 class="text-2xl font-bold mb-4 text-center">
+                Expense Pie Chart
+            </h2>
+
+            <canvas id="expenseChart"></canvas>
+
+        </div>
+
+        <div>
+
+            <h2 class="text-2xl font-bold mb-4 text-center">
+                Expense Bar Chart
+            </h2>
+
+            <canvas id="barChart"></canvas>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const labels = JSON.parse(
+        '{{ expenses | map(attribute="category") | list | tojson | safe }}'
+    );
+
+    const amounts = JSON.parse(
+        '{{ expenses | map(attribute="amount") | list | tojson | safe }}'
+    );
+
+
+    // PIE CHART
+    const pieCtx = document.getElementById(
+        "expenseChart"
+    );
+
+    new Chart(pieCtx, {
+
+        type: "pie",
+
+        data: {
+
+            labels: labels,
+
+            datasets: [{
+
+                label: "Expenses",
+
+                data: amounts,
+
+                backgroundColor: [
+
+                    "#60A5FA",
+                    "#F87171",
+                    "#34D399",
+                    "#FBBF24",
+                    "#A78BFA"
+
+                ]
+
+            }]
+
+        }
+
+    });
+
+
+    // BAR CHART
+    const barCtx = document.getElementById(
+        "barChart"
+    );
+
+    new Chart(barCtx, {
+
+        type: "bar",
+
+        data: {
+
+            labels: labels,
+
+            datasets: [{
+
+                label: "Expenses",
+
+                data: amounts,
+
+                backgroundColor: "#60A5FA"
+
+            }]
+
+        }
+
+    });
+
+</script>
+</body>
+</html>
